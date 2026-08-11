@@ -1,0 +1,13 @@
+{
+  "name": "suishou-list-miniprogram",
+  "version": "0.1.0",
+  "private": true,
+  "description": "一个使用本地存储的原生微信待办小程序",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check miniprogram/app.js && node --check miniprogram/utils/date.js && node --check miniprogram/utils/task-store.js && node --check miniprogram/pages/today/index.js && node --check miniprogram/pages/tasks/index.js && node --check miniprogram/pages/task-edit/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

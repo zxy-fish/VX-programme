@@ -1,0 +1,175 @@
+.hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8rpx 4rpx 36rpx;
+}
+
+.eyebrow,
+.title,
+.summary {
+  display: block;
+}
+
+.eyebrow {
+  margin-bottom: 10rpx;
+  color: #6f7f79;
+  font-size: 26rpx;
+}
+
+.title {
+  font-size: 52rpx;
+  font-weight: 700;
+  letter-spacing: -1rpx;
+}
+
+.summary {
+  margin-top: 14rpx;
+  color: #167c5a;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.add-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  margin: 10rpx 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28rpx;
+  background: #167c5a;
+  box-shadow: 0 14rpx 28rpx rgba(22, 124, 90, 0.22);
+  color: #ffffff;
+  font-size: 48rpx;
+  font-weight: 300;
+  line-height: 88rpx;
+}
+
+.add-button::after {
+  border: 0;
+}
+
+.empty-action {
+  width: 260rpx;
+  margin-top: 36rpx;
+}
+
+.section {
+  margin-top: 28rpx;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin: 0 10rpx 16rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.section-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40rpx;
+  height: 40rpx;
+  padding: 0 10rpx;
+  border-radius: 20rpx;
+  background: #dff2e9;
+  color: #167c5a;
+  font-size: 22rpx;
+}
+
+.muted {
+  color: #71807a;
+}
+
+.muted-count {
+  background: #e9eeec;
+  color: #71807a;
+}
+
+.completed-section {
+  margin-top: 48rpx;
+}
+
+.task-list {
+  overflow: hidden;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  min-height: 118rpx;
+  margin-left: 28rpx;
+  padding: 14rpx 28rpx 14rpx 0;
+  border-bottom: 1rpx solid #edf1ef;
+}
+
+.task-row:last-child {
+  border-bottom: 0;
+}
+
+.check {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 22rpx;
+  border: 3rpx solid #9baca6;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 25rpx;
+  line-height: 1;
+}
+
+.checked {
+  border-color: #167c5a;
+  background: #167c5a;
+}
+
+.task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title,
+.task-meta {
+  display: block;
+}
+
+.task-title {
+  overflow: hidden;
+  font-size: 30rpx;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-meta {
+  margin-top: 8rpx;
+  color: #8a9691;
+  font-size: 23rpx;
+}
+
+.completed .task-title {
+  color: #8a9691;
+  text-decoration: line-through;
+}
+
+.chevron {
+  margin-left: 18rpx;
+  color: #b2bcb8;
+  font-size: 42rpx;
+  font-weight: 300;
+}
+

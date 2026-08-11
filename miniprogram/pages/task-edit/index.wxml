@@ -1,0 +1,54 @@
+<view class="page edit-page">
+  <view class="intro">
+    <text class="title">{{isEditing ? '编辑任务' : '记下一件事'}}</text>
+    <text class="subtitle">明确、具体的小任务更容易完成。</text>
+  </view>
+
+  <view class="card form-card">
+    <view class="field title-field">
+      <text class="label">任务标题</text>
+      <textarea
+        class="title-input"
+        value="{{title}}"
+        maxlength="100"
+        auto-height
+        focus="{{!isEditing}}"
+        placeholder="例如：完成小程序首页"
+        placeholder-class="placeholder"
+        bindinput="handleTitleInput"
+      ></textarea>
+      <text class="counter">{{title.length}} / 100</text>
+    </view>
+
+    <view class="divider"></view>
+
+    <picker mode="date" value="{{dueDate}}" bindchange="handleDateChange">
+      <view class="field row-field">
+        <text class="label">截止日期</text>
+        <view class="field-value">
+          <text>{{dueDate}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </picker>
+
+    <view class="divider"></view>
+
+    <picker range="{{categories}}" value="{{categoryIndex}}" bindchange="handleCategoryChange">
+      <view class="field row-field">
+        <text class="label">分类</text>
+        <view class="field-value">
+          <text>{{categories[categoryIndex]}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </picker>
+  </view>
+
+  <button class="primary-button save-button" loading="{{saving}}" bindtap="handleSave">
+    {{saving ? '保存中' : '保存任务'}}
+  </button>
+
+  <button wx:if="{{isEditing}}" class="danger-button" bindtap="handleDelete">删除任务</button>
+</view>
+

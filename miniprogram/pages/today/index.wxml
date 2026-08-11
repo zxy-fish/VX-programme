@@ -1,0 +1,68 @@
+<view class="page">
+  <view class="hero">
+    <view>
+      <text class="eyebrow">{{dateHeading}}</text>
+      <text class="title">今天要做什么？</text>
+      <text class="summary" wx:if="{{totalCount > 0}}">{{pendingTasks.length}} 项待完成</text>
+    </view>
+    <button class="add-button" bindtap="handleAdd" aria-label="新建任务">＋</button>
+  </view>
+
+  <view wx:if="{{isEmpty}}" class="card empty-state">
+    <text class="empty-icon">✓</text>
+    <text class="empty-title">今天还没有任务</text>
+    <text class="empty-copy">记下一件准备完成的小事，从轻松的一步开始。</text>
+    <button class="primary-button empty-action" bindtap="handleAdd">新建任务</button>
+  </view>
+
+  <block wx:else>
+    <view class="section" wx:if="{{pendingTasks.length}}">
+      <view class="section-heading">
+        <text class="section-title">待完成</text>
+        <text class="section-count">{{pendingTasks.length}}</text>
+      </view>
+
+      <view class="card task-list">
+        <view
+          class="task-row"
+          wx:for="{{pendingTasks}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="handleEdit"
+        >
+          <view class="check" data-id="{{item.id}}" catchtap="handleToggle"></view>
+          <view class="task-content">
+            <text class="task-title">{{item.title}}</text>
+            <text class="task-meta">{{item.category}}</text>
+          </view>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section completed-section" wx:if="{{completedTasks.length}}">
+      <view class="section-heading">
+        <text class="section-title muted">已完成</text>
+        <text class="section-count muted-count">{{completedTasks.length}}</text>
+      </view>
+
+      <view class="card task-list">
+        <view
+          class="task-row completed"
+          wx:for="{{completedTasks}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="handleEdit"
+        >
+          <view class="check checked" data-id="{{item.id}}" catchtap="handleToggle">✓</view>
+          <view class="task-content">
+            <text class="task-title">{{item.title}}</text>
+            <text class="task-meta">{{item.category}}</text>
+          </view>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
+

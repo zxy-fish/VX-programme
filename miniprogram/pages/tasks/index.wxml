@@ -1,0 +1,54 @@
+<view class="page">
+  <view class="header">
+    <view>
+      <text class="title">全部任务</text>
+      <text class="subtitle">共 {{tasks.length}} 项</text>
+    </view>
+    <button class="add-button" bindtap="handleAdd">＋</button>
+  </view>
+
+  <view class="filters">
+    <view
+      wx:for="{{filters}}"
+      wx:key="value"
+      class="filter {{activeFilter === item.value ? 'active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="handleFilter"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <view wx:if="{{isEmpty}}" class="card empty-state">
+    <text class="empty-icon">□</text>
+    <text class="empty-title">这里还没有任务</text>
+    <text class="empty-copy">切换筛选条件，或者新建一项任务。</text>
+  </view>
+
+  <view wx:else class="card task-list">
+    <view
+      class="task-row {{item.completed ? 'completed' : ''}}"
+      wx:for="{{visibleTasks}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="handleEdit"
+    >
+      <view
+        class="check {{item.completed ? 'checked' : ''}}"
+        data-id="{{item.id}}"
+        catchtap="handleToggle"
+      >
+        {{item.completed ? '✓' : ''}}
+      </view>
+      <view class="task-content">
+        <text class="task-title">{{item.title}}</text>
+        <view class="task-meta-row">
+          <text class="category">{{item.category}}</text>
+          <text class="date">{{item.displayDate}}</text>
+        </view>
+      </view>
+      <text class="chevron">›</text>
+    </view>
+  </view>
+</view>
+
