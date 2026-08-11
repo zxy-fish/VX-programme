@@ -26,4 +26,4 @@ npm run check
 ```
 
 - Test visual and navigation changes in WeChat Developer Tools when it is available to the user.
-
+- Keep `preview/index.html` synchronized whenever a change affects the visible UI in WXML, WXSS, or page JavaScript. The preview is a browser-viewable companion page; WeChat Developer Tools remains the source of truth for native Mini Program behavior.
