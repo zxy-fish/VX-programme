@@ -2,7 +2,8 @@
   <view class="header">
     <view>
       <text class="title">全部任务</text>
-      <text class="subtitle">共 {{tasks.length}} 项</text>
+      <text class="subtitle" wx:if="{{syncing}}">正在同步...</text>
+      <text class="subtitle" wx:else>共 {{tasks.length}} 项</text>
     </view>
     <button class="add-button" bindtap="handleAdd">＋</button>
   </view>
@@ -19,7 +20,20 @@
     </view>
   </view>
 
-  <view wx:if="{{isEmpty}}" class="card empty-state">
+  <scroll-view class="category-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="category-filters">
+      <view
+        wx:for="{{categories}}"
+        wx:key="*this"
+        class="category-filter {{activeCategory === item ? 'active' : ''}}"
+        data-name="{{item}}"
+        bindtap="handleCategoryFilter"
+      >{{item}}</view>
+      <view class="category-filter manage-filter" bindtap="handleManageCategories">＋ 管理</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{isEmpty}}" class="card empty-state filtered-empty">
     <text class="empty-icon">□</text>
     <text class="empty-title">这里还没有任务</text>
     <text class="empty-copy">切换筛选条件，或者新建一项任务。</text>
@@ -51,4 +65,3 @@
     </view>
   </view>
 </view>
-

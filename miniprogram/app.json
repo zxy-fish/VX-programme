@@ -2,7 +2,8 @@
   "pages": [
     "pages/today/index",
     "pages/tasks/index",
-    "pages/task-edit/index"
+    "pages/task-edit/index",
+    "pages/categories/index"
   ],
   "window": {
     "backgroundColor": "#f5f7f6",
@@ -30,4 +31,3 @@
   "sitemapLocation": "sitemap.json",
   "style": "v2"
 }
-

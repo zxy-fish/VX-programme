@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>随手清单 · 项目内预览</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef3f0;
+      --surface: #ffffff;
+      --surface-soft: #eef3f1;
+      --text: #1d2925;
+      --muted: #71807a;
+      --line: #e7ece9;
+      --primary: #167c5a;
+      --primary-soft: #dff2e9;
+      --danger: #b94b4b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(94, 166, 137, .18), transparent 34%),
+        linear-gradient(155deg, #f7faf8 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .preview-shell {
+      display: grid;
+      place-items: start center;
+      min-height: 100vh;
+      padding: 28px 16px;
+    }
+    .phone {
+      width: min(100%, 430px);
+      min-height: 820px;
+      overflow: hidden;
+      border: 1px solid rgba(35, 58, 49, .1);
+      border-radius: 34px;
+      background: #f5f7f6;
+      box-shadow: 0 28px 80px rgba(31, 57, 47, .18);
+    }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 42px;
+      padding: 9px 23px 0;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .status-icons { letter-spacing: 2px; }
+    .app-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 48px;
+      padding: 0 18px 7px;
+      font-size: 16px;
+      font-weight: 650;
+    }
+    .app-menu {
+      padding: 7px 11px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .82);
+      color: #4e5d57;
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+    .screen {
+      min-height: 650px;
+      padding: 24px 22px 100px;
+    }
+    .screen[hidden] { display: none; }
+    .hero, .screen-header, .section-head, .row, .task, .editor-head, .category-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hero { align-items: flex-start; margin-bottom: 28px; }
+    .eyebrow { color: var(--muted); font-size: 13px; }
+    h1 { margin: 7px 0 0; font-size: 28px; line-height: 1.15; letter-spacing: -.8px; }
+    .summary { margin-top: 9px; color: var(--primary); font-size: 14px; font-weight: 600; }
+    .add-button {
+      width: 48px;
+      height: 48px;
+      margin-top: 2px;
+      border: 0;
+      border-radius: 17px;
+      background: var(--primary);
+      box-shadow: 0 10px 22px rgba(22, 124, 90, .24);
+      color: #fff;
+      font-size: 27px;
+      line-height: 1;
+    }
+    .section { margin-top: 26px; }
+    .section-head { justify-content: flex-start; gap: 8px; margin: 0 5px 11px; }
+    .section-title { font-size: 14px; font-weight: 650; }
+    .count {
+      min-width: 23px;
+      padding: 3px 7px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      text-align: center;
+    }
+    .card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 9px 26px rgba(36, 67, 56, .055);
+    }
+    .task { min-height: 72px; margin-left: 17px; padding: 10px 17px 10px 0; border-bottom: 1px solid #edf1ef; }
+    .task:last-child { border-bottom: 0; }
+    .task-main { display: flex; align-items: center; min-width: 0; }
+    .check {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 24px;
+      height: 24px;
+      margin-right: 13px;
+      border: 2px solid #9baca6;
+      border-radius: 50%;
+      background: transparent;
+      color: #fff;
+      font-size: 12px;
+    }
+    .check.done { border-color: var(--primary); background: var(--primary); }
+    .task-copy { min-width: 0; }
+    .task-title { overflow: hidden; font-size: 15px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
+    .task.done .task-title { color: #8a9691; text-decoration: line-through; }
+    .task-meta { margin-top: 5px; color: #8a9691; font-size: 11px; }
+    .chevron { color: #b2bcb8; font-size: 24px; font-weight: 300; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 20px 0 13px;
+      padding: 5px;
+      border-radius: 16px;
+      background: #e9eeec;
+    }
+    .filter {
+      padding: 10px 4px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .filter.active { background: #fff; box-shadow: 0 3px 10px rgba(35, 60, 50, .08); color: var(--primary); font-weight: 650; }
+    .category-filter-row { display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 12px; scrollbar-width: none; }
+    .category-filter-row::-webkit-scrollbar { display: none; }
+    .category-filter {
+      flex: none;
+      padding: 9px 13px;
+      border: 0;
+      border-radius: 18px;
+      background: #e9eeec;
+      color: #64736e;
+      font-size: 12px;
+    }
+    .category-filter.active { background: var(--primary); color: #fff; font-weight: 650; }
+    .category-filter.manage { background: #e5f2ed; color: var(--primary); }
+
+    .screen-header { margin-bottom: 24px; }
+    .back-button, .text-button {
+      padding: 7px 0;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .screen-kicker { color: var(--muted); font-size: 12px; }
+    .screen-title { margin: 5px 0 0; font-size: 25px; line-height: 1.2; }
+    .form-label { display: block; margin-bottom: 12px; color: #53615c; font-size: 13px; font-weight: 650; }
+    .title-card { padding: 18px; }
+    .task-input {
+      width: 100%;
+      min-height: 78px;
+      padding: 0;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 560;
+      line-height: 1.5;
+    }
+    .counter { display: block; color: #a1aca8; font-size: 11px; text-align: right; }
+    .form-section-head { display: flex; align-items: center; justify-content: space-between; margin: 24px 5px 11px; }
+    .selected-value { color: var(--primary); font-size: 12px; font-weight: 600; }
+    .choice-card { padding: 17px; }
+    .date-options, .category-options { display: flex; flex-wrap: wrap; gap: 9px; }
+    .date-chip, .category-chip {
+      border: 0;
+      background: var(--surface-soft);
+      color: #4f5e58;
+      font-size: 13px;
+      font-weight: 560;
+    }
+    .date-chip { flex: 1; min-width: 66px; padding: 11px 10px; border-radius: 13px; }
+    .category-chip { display: flex; align-items: center; gap: 7px; padding: 11px 14px; border-radius: 22px; }
+    .date-chip.active, .category-chip.active { background: var(--primary); color: #fff; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #7fa697; }
+    .category-chip.active .dot { background: #bce7d5; }
+    .date-picker-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding: 16px 2px 1px;
+      border-top: 1px solid #edf1ef;
+    }
+    .date-picker-title { display: block; font-size: 13px; font-weight: 600; }
+    .date-picker-copy { display: block; margin-top: 4px; color: #8a9691; font-size: 11px; }
+    .date-input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .manage-link { border: 0; background: transparent; color: var(--primary); font-size: 12px; font-weight: 650; }
+    .save-button {
+      width: 100%;
+      height: 52px;
+      margin-top: 27px;
+      border: 0;
+      border-radius: 17px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    .editor-card { padding: 17px; }
+    .editor-head { align-items: flex-start; }
+    .editor-title { font-size: 14px; font-weight: 650; }
+    .editor-copy { margin-top: 4px; color: #8a9691; font-size: 11px; }
+    .category-editor { display: flex; gap: 8px; margin-top: 15px; }
+    .category-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 14px;
+      outline: 0;
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+    .submit-category {
+      width: 68px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .category-list { margin-top: 12px; }
+    .category-row { min-height: 67px; margin-left: 17px; padding: 9px 13px 9px 0; border-bottom: 1px solid #edf1ef; }
+    .category-row:last-child { border-bottom: 0; }
+    .category-main { display: flex; align-items: center; min-width: 0; }
+    .color-dot { flex: none; width: 12px; height: 12px; margin-right: 11px; border-radius: 50%; }
+    .category-name { font-size: 14px; font-weight: 560; }
+    .category-count { margin-top: 4px; color: #8a9691; font-size: 11px; }
+    .fixed-label { margin-left: 6px; padding: 2px 6px; border-radius: 7px; background: #e5f2ed; color: var(--primary); font-size: 9px; }
+    .category-actions { display: flex; align-items: center; }
+    .mini-action { min-width: 29px; padding: 7px 5px; border: 0; background: transparent; color: #63716c; font-size: 12px; }
+    .mini-action.delete { color: var(--danger); }
+    .footnote { margin: 15px 5px 0; color: #8a9691; font-size: 11px; line-height: 1.5; }
+
+    .empty { padding: 54px 24px; text-align: center; }
+    .empty strong { display: block; font-size: 16px; }
+    .empty span { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .bottom-nav {
+      position: sticky;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      height: 76px;
+      margin-top: -76px;
+      padding: 9px 28px 12px;
+      border-top: 1px solid rgba(35, 58, 49, .08);
+      background: rgba(255, 255, 255, .94);
+      backdrop-filter: blur(18px);
+    }
+    .nav-button { border: 0; background: transparent; color: #7a8581; font-size: 12px; }
+    .nav-icon { display: block; margin-bottom: 4px; font-size: 20px; }
+    .nav-button.active { color: var(--primary); font-weight: 650; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      z-index: 10;
+      transform: translate(-50%, 16px);
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(26, 38, 33, .92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s ease;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    @media (max-width: 480px) {
+      .preview-shell { padding: 0; }
+      .phone { width: 100%; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview-shell">
+    <section class="phone" aria-label="随手清单项目内交互预览">
+      <div class="status-bar"><span>10:36</span><span class="status-icons">5G ●●● 92%</span></div>
+      <div class="app-bar"><span id="appBarTitle">随手清单</span><span class="app-menu">••• ◉</span></div>
+
+      <section class="screen" data-screen="today">
+        <div class="hero">
+          <div><div class="eyebrow">8月11日 · 星期二</div><h1>今天要做什么？</h1><div class="summary" id="todaySummary"></div></div>
+          <button class="add-button" type="button" data-action="open-editor" aria-label="新建任务">＋</button>
+        </div>
+        <div id="todayTasks"></div>
+      </section>
+
+      <section class="screen" data-screen="all" hidden>
+        <div class="hero">
+          <div><div class="eyebrow">集中整理</div><h1>全部任务</h1><div class="summary" id="allSummary"></div></div>
+          <button class="add-button" type="button" data-action="open-editor" aria-label="新建任务">＋</button>
+        </div>
+        <div class="filters" role="group" aria-label="状态筛选">
+          <button class="filter active" type="button" data-status="all">全部</button>
+          <button class="filter" type="button" data-status="pending">待完成</button>
+          <button class="filter" type="button" data-status="completed">已完成</button>
+        </div>
+        <div class="category-filter-row" id="categoryFilters"></div>
+        <div class="card" id="allTasks"></div>
+      </section>
+
+      <section class="screen" data-screen="editor" hidden>
+        <div class="screen-header"><div><div class="screen-kicker">新建任务</div><h2 class="screen-title">记下一件事</h2></div><button class="back-button" type="button" data-action="back">返回</button></div>
+        <div class="card title-card">
+          <label class="form-label" for="taskTitle">任务标题</label>
+          <textarea id="taskTitle" class="task-input" maxlength="100" placeholder="例如：完成小程序分类管理页"></textarea>
+          <span class="counter" id="titleCounter">0 / 100</span>
+        </div>
+        <div class="form-section-head"><span class="form-label" style="margin:0">截止日期</span><span class="selected-value" id="dueDateLabel"></span></div>
+        <div class="card choice-card">
+          <div class="date-options" id="dateOptions"></div>
+          <label class="date-picker-row">
+            <span><span class="date-picker-title">选择其他日期</span><span class="date-picker-copy">打开日历选择具体的一天</span></span>
+            <span class="selected-value">选择</span>
+            <input class="date-input" id="customDate" type="date" value="2026-08-11">
+          </label>
+        </div>
+        <div class="form-section-head"><span class="form-label" style="margin:0">任务分类</span><button class="manage-link" type="button" data-action="manage-categories">管理分类</button></div>
+        <div class="card choice-card"><div class="category-options" id="editorCategories"></div></div>
+        <button class="save-button" type="button" data-action="save-task">保存任务</button>
+      </section>
+
+      <section class="screen" data-screen="categories" hidden>
+        <div class="screen-header"><div><div class="screen-kicker">分类管理</div><h2 class="screen-title">整理你的分类</h2></div><button class="back-button" type="button" data-action="back-editor">完成</button></div>
+        <div class="card editor-card">
+          <div class="editor-head"><div><div class="editor-title" id="categoryEditorTitle">新建分类</div><div class="editor-copy" id="categoryEditorCopy">最多 12 个字，保持简短更容易筛选</div></div><button class="text-button" id="cancelRename" type="button" hidden>取消</button></div>
+          <div class="category-editor"><input id="categoryName" class="category-input" maxlength="12" placeholder="例如：毕业论文"><button class="submit-category" id="submitCategory" type="button">添加</button></div>
+        </div>
+        <div class="form-section-head"><span class="form-label" style="margin:0">全部分类</span><span class="selected-value" id="categoryTotal"></span></div>
+        <div class="card category-list" id="categoryList"></div>
+        <div class="footnote">收集箱始终保留。删除其他分类后，其中的任务会自动移入收集箱。</div>
+      </section>
+
+      <nav class="bottom-nav" id="bottomNav" aria-label="小程序页面">
+        <button class="nav-button active" type="button" data-nav="today"><span class="nav-icon">⌂</span>今天</button>
+        <button class="nav-button" type="button" data-nav="all"><span class="nav-icon">☷</span>全部</button>
+      </nav>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      const today = "2026-08-11";
+      const colors = ["#78958a", "#4d7ea8", "#7a68a6", "#c77b57", "#4f9477", "#b08b3e", "#a46375", "#687b9b"];
+      let categories = ["收集箱", "工作", "学习", "生活", "健康", "购物", "微信小程序"];
+      let tasks = [
+        { id: 1, title: "完成分类管理页", category: "微信小程序", dueDate: today, done: false },
+        { id: 2, title: "整理本周学习笔记", category: "学习", dueDate: today, done: false },
+        { id: 3, title: "晚饭后散步 30 分钟", category: "健康", dueDate: today, done: true },
+        { id: 4, title: "购买厨房收纳盒", category: "购物", dueDate: "2026-08-12", done: false }
+      ];
+      let currentScreen = "today";
+      let previousScreen = "today";
+      let statusFilter = "all";
+      let categoryFilter = "全部分类";
+      let selectedDate = today;
+      let selectedCategory = "收集箱";
+      let editingCategory = "";
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
+      const formatDate = (value) => {
+        if (!value) return "不设日期";
+        const labels = { "2026-08-11": "今天 · 8月11日 · 周二", "2026-08-12": "明天 · 8月12日 · 周三", "2026-08-15": "周末 · 8月15日 · 周六" };
+        if (labels[value]) return labels[value];
+        const [, month, day] = value.split("-");
+        return `${Number(month)}月${Number(day)}日`;
+      };
+
+      function toast(message) {
+        const element = $("#toast");
+        element.textContent = message;
+        element.classList.add("show");
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => element.classList.remove("show"), 1500);
+      }
+
+      function taskMarkup(task) {
+        return `<div class="task ${task.done ? "done" : ""}" data-task="${task.id}"><div class="task-main"><button class="check ${task.done ? "done" : ""}" type="button" data-toggle="${task.id}" aria-label="${task.done ? "恢复" : "完成"}${escapeHtml(task.title)}">${task.done ? "✓" : ""}</button><div class="task-copy"><div class="task-title">${escapeHtml(task.title)}</div><div class="task-meta">${escapeHtml(task.category)} · ${formatDate(task.dueDate).replace(" · 周", " 周")}</div></div></div><span class="chevron">›</span></div>`;
+      }
+
+      function groupedTasks(items) {
+        const pending = items.filter(task => !task.done);
+        const completed = items.filter(task => task.done);
+        if (!items.length) return `<div class="card empty"><strong>这里还没有任务</strong><span>换个筛选条件，或者记下一件事。</span></div>`;
+        let html = "";
+        if (pending.length) html += `<div class="section"><div class="section-head"><span class="section-title">待完成</span><span class="count">${pending.length}</span></div><div class="card">${pending.map(taskMarkup).join("")}</div></div>`;
+        if (completed.length) html += `<div class="section"><div class="section-head"><span class="section-title" style="color:#71807a">已完成</span><span class="count" style="background:#e9eeec;color:#71807a">${completed.length}</span></div><div class="card">${completed.map(taskMarkup).join("")}</div></div>`;
+        return html;
+      }
+
+      function renderTasks() {
+        const todays = tasks.filter(task => task.dueDate === today);
+        $("#todaySummary").textContent = `${todays.filter(task => !task.done).length} 项待完成`;
+        $("#todayTasks").innerHTML = groupedTasks(todays);
+        $("#allSummary").textContent = `共 ${tasks.length} 项`;
+
+        let visible = tasks.filter(task => statusFilter === "all" || (statusFilter === "completed" ? task.done : !task.done));
+        if (categoryFilter !== "全部分类") visible = visible.filter(task => task.category === categoryFilter);
+        $("#allTasks").innerHTML = visible.length ? visible.map(taskMarkup).join("") : `<div class="empty"><strong>没有符合条件的任务</strong><span>试试选择其他分类或状态。</span></div>`;
+      }
+
+      function renderCategoryFilters() {
+        $("#categoryFilters").innerHTML = ["全部分类", ...categories].map(name => `<button class="category-filter ${categoryFilter === name ? "active" : ""}" type="button" data-category-filter="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join("") + `<button class="category-filter manage" type="button" data-action="manage-categories">＋ 管理</button>`;
+      }
+
+      function renderEditor() {
+        const options = [
+          { label: "今天", value: today },
+          { label: "明天", value: "2026-08-12" },
+          { label: "周末", value: "2026-08-15" },
+          { label: "无日期", value: "" }
+        ];
+        $("#dateOptions").innerHTML = options.map(option => `<button class="date-chip ${selectedDate === option.value ? "active" : ""}" type="button" data-date="${option.value}">${option.label}</button>`).join("");
+        $("#dueDateLabel").textContent = formatDate(selectedDate);
+        $("#customDate").value = selectedDate || today;
+        $("#editorCategories").innerHTML = categories.map(name => `<button class="category-chip ${selectedCategory === name ? "active" : ""}" type="button" data-editor-category="${escapeHtml(name)}"><span class="dot"></span>${escapeHtml(name)}</button>`).join("");
+      }
+
+      function renderCategories() {
+        const counts = tasks.reduce((map, task) => (map[task.category] = (map[task.category] || 0) + 1, map), {});
+        $("#categoryTotal").textContent = `${categories.length} 个`;
+        $("#categoryList").innerHTML = categories.map((name, index) => {
+          const locked = name === "收集箱";
+          const actions = locked ? "" : `<div class="category-actions"><button class="mini-action" type="button" data-move="up" data-name="${escapeHtml(name)}" ${index <= 1 ? "disabled" : ""}>↑</button><button class="mini-action" type="button" data-move="down" data-name="${escapeHtml(name)}" ${index === categories.length - 1 ? "disabled" : ""}>↓</button><button class="mini-action" type="button" data-rename="${escapeHtml(name)}">改名</button><button class="mini-action delete" type="button" data-delete="${escapeHtml(name)}">删除</button></div>`;
+          return `<div class="category-row"><div class="category-main"><span class="color-dot" style="background:${colors[index % colors.length]}"></span><div><div><span class="category-name">${escapeHtml(name)}</span>${locked ? `<span class="fixed-label">默认</span>` : ""}</div><div class="category-count">${counts[name] || 0} 项任务</div></div></div>${actions}</div>`;
+        }).join("");
+      }
+
+      function showScreen(name) {
+        currentScreen = name;
+        $$('[data-screen]').forEach(screen => screen.hidden = screen.dataset.screen !== name);
+        const primary = name === "today" || name === "all";
+        $("#bottomNav").hidden = !primary;
+        $("#appBarTitle").textContent = name === "categories" ? "分类管理" : name === "editor" ? "新建任务" : "随手清单";
+        $$('[data-nav]').forEach(button => button.classList.toggle("active", button.dataset.nav === name));
+        if (name === "editor") renderEditor();
+        if (name === "categories") renderCategories();
+        if (primary) { renderCategoryFilters(); renderTasks(); }
+      }
+
+      document.addEventListener("click", event => {
+        const target = event.target.closest("button, [data-task]");
+        if (!target) return;
+        if (target.dataset.nav) return showScreen(target.dataset.nav);
+        if (target.dataset.action === "open-editor") {
+          previousScreen = currentScreen;
+          selectedDate = today;
+          selectedCategory = "收集箱";
+          $("#taskTitle").value = "";
+          $("#titleCounter").textContent = "0 / 100";
+          return showScreen("editor");
+        }
+        if (target.dataset.action === "back") return showScreen(previousScreen);
+        if (target.dataset.action === "back-editor") return showScreen("editor");
+        if (target.dataset.action === "manage-categories") {
+          previousScreen = currentScreen;
+          return showScreen("categories");
+        }
+        if (target.dataset.status) {
+          statusFilter = target.dataset.status;
+          $$("[data-status]").forEach(button => button.classList.toggle("active", button === target));
+          return renderTasks();
+        }
+        if (target.dataset.categoryFilter) { categoryFilter = target.dataset.categoryFilter; renderCategoryFilters(); return renderTasks(); }
+        if (target.dataset.toggle) {
+          const task = tasks.find(item => item.id === Number(target.dataset.toggle));
+          if (task) task.done = !task.done;
+          renderTasks();
+          return;
+        }
+        if (Object.prototype.hasOwnProperty.call(target.dataset, "date")) { selectedDate = target.dataset.date; return renderEditor(); }
+        if (target.dataset.editorCategory) { selectedCategory = target.dataset.editorCategory; return renderEditor(); }
+        if (target.dataset.action === "save-task") {
+          const title = $("#taskTitle").value.trim();
+          if (!title) return toast("请先输入任务标题");
+          tasks.unshift({ id: Date.now(), title, category: selectedCategory, dueDate: selectedDate, done: false });
+          toast("任务已保存");
+          return showScreen(previousScreen);
+        }
+        if (target.dataset.rename) {
+          editingCategory = target.dataset.rename;
+          $("#categoryName").value = editingCategory;
+          $("#categoryEditorTitle").textContent = "重命名分类";
+          $("#categoryEditorCopy").textContent = `正在编辑“${editingCategory}”`;
+          $("#submitCategory").textContent = "保存";
+          $("#cancelRename").hidden = false;
+          return $("#categoryName").focus();
+        }
+        if (target.dataset.delete) {
+          const name = target.dataset.delete;
+          categories = categories.filter(item => item !== name);
+          tasks.forEach(task => { if (task.category === name) task.category = "收集箱"; });
+          if (selectedCategory === name) selectedCategory = "收集箱";
+          renderCategories();
+          return toast("分类已删除，任务移入收集箱");
+        }
+        if (target.dataset.move) {
+          const index = categories.indexOf(target.dataset.name);
+          const next = target.dataset.move === "up" ? index - 1 : index + 1;
+          if (index > 0 && next > 0 && next < categories.length) [categories[index], categories[next]] = [categories[next], categories[index]];
+          return renderCategories();
+        }
+      });
+
+      $("#taskTitle").addEventListener("input", event => $("#titleCounter").textContent = `${event.target.value.length} / 100`);
+      $("#customDate").addEventListener("change", event => { selectedDate = event.target.value; renderEditor(); });
+      $("#cancelRename").addEventListener("click", () => {
+        editingCategory = "";
+        $("#categoryName").value = "";
+        $("#categoryEditorTitle").textContent = "新建分类";
+        $("#categoryEditorCopy").textContent = "最多 12 个字，保持简短更容易筛选";
+        $("#submitCategory").textContent = "添加";
+        $("#cancelRename").hidden = true;
+      });
+      $("#submitCategory").addEventListener("click", () => {
+        const name = $("#categoryName").value.trim();
+        if (!name) return toast("请输入分类名称");
+        if (categories.includes(name) && name !== editingCategory) return toast("这个分类已经存在");
+        if (editingCategory) {
+          const index = categories.indexOf(editingCategory);
+          categories[index] = name;
+          tasks.forEach(task => { if (task.category === editingCategory) task.category = name; });
+          if (selectedCategory === editingCategory) selectedCategory = name;
+          toast("分类已更新");
+        } else {
+          categories.push(name);
+          toast("分类已创建");
+        }
+        editingCategory = "";
+        $("#categoryName").value = "";
+        $("#categoryEditorTitle").textContent = "新建分类";
+        $("#categoryEditorCopy").textContent = "最多 12 个字，保持简短更容易筛选";
+        $("#submitCategory").textContent = "添加";
+        $("#cancelRename").hidden = true;
+        renderCategories();
+      });
+
+      renderCategoryFilters();
+      renderTasks();
+    })();
+  </script>
+</body>
+</html>

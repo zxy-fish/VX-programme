@@ -1,5 +1,7 @@
 const { formatDisplayDate } = require("../../utils/date");
-const { loadTasks, toggleTask } = require("../../utils/task-store");
+const { getCategories, loadTasks, toggleTask } = require("../../utils/task-service");
+
+const ALL_CATEGORIES = "全部分类";
 
 const FILTERS = [
   { value: "all", label: "全部" },
@@ -11,32 +13,49 @@ Page({
   data: {
     filters: FILTERS,
     activeFilter: "all",
+    categories: [ALL_CATEGORIES],
+    activeCategory: ALL_CATEGORIES,
     tasks: [],
     visibleTasks: [],
-    isEmpty: true
+    isEmpty: true,
+    syncing: false
   },
 
   onShow() {
     this.refreshTasks();
   },
 
-  refreshTasks() {
-    const tasks = loadTasks().map((task) => ({
-      ...task,
-      displayDate: formatDisplayDate(task.dueDate)
-    }));
+  async refreshTasks() {
+    this.setData({ syncing: true });
 
-    this.setData({ tasks }, () => this.applyFilter());
+    try {
+      const tasks = (await loadTasks()).map((task) => ({
+        ...task,
+        displayDate: formatDisplayDate(task.dueDate)
+      }));
+      const categories = [ALL_CATEGORIES, ...getCategories()];
+      const activeCategory = categories.includes(this.data.activeCategory)
+        ? this.data.activeCategory
+        : ALL_CATEGORIES;
+
+      this.setData({ tasks, categories, activeCategory }, () => this.applyFilter());
+    } finally {
+      this.setData({ syncing: false });
+    }
   },
 
   applyFilter() {
-    const { activeFilter, tasks } = this.data;
+    const { activeCategory, activeFilter, tasks } = this.data;
     let visibleTasks = tasks;
 
     if (activeFilter === "pending") {
       visibleTasks = tasks.filter((task) => !task.completed);
     } else if (activeFilter === "completed") {
       visibleTasks = tasks.filter((task) => task.completed);
+    }
+
+    if (activeCategory !== ALL_CATEGORIES) {
+      visibleTasks = visibleTasks.filter((task) => task.category === activeCategory);
     }
 
     this.setData({
@@ -49,6 +68,14 @@ Page({
     this.setData({ activeFilter: event.currentTarget.dataset.value }, () => this.applyFilter());
   },
 
+  handleCategoryFilter(event) {
+    this.setData({ activeCategory: event.currentTarget.dataset.name }, () => this.applyFilter());
+  },
+
+  handleManageCategories() {
+    wx.navigateTo({ url: "/pages/categories/index" });
+  },
+
   handleAdd() {
     wx.navigateTo({ url: "/pages/task-edit/index" });
   },
@@ -58,15 +85,14 @@ Page({
     wx.navigateTo({ url: `/pages/task-edit/index?id=${encodeURIComponent(id)}` });
   },
 
-  handleToggle(event) {
+  async handleToggle(event) {
     const { id } = event.currentTarget.dataset;
 
     try {
-      toggleTask(id);
-      this.refreshTasks();
+      await toggleTask(id);
+      await this.refreshTasks();
     } catch (error) {
       wx.showToast({ title: error.message || "操作失败", icon: "none" });
     }
   }
 });
-
