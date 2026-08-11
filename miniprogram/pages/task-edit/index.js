@@ -1,59 +1,138 @@
-const { todayKey } = require("../../utils/date");
 const {
-  CATEGORIES,
+  addDaysKey,
+  formatEditorDate,
+  todayKey,
+  weekendKey
+} = require("../../utils/date");
+const {
+  INBOX_CATEGORY,
   createTask,
   findTask,
+  getCategories,
+  loadTasks,
   removeTask,
   updateTask
 } = require("../../utils/task-service");
+
+function buildDateOptions(referenceDate = new Date()) {
+  const today = todayKey();
+  const weekend = weekendKey(referenceDate);
+
+  return [
+    { label: "今天", value: today },
+    { label: "明天", value: addDaysKey(1, referenceDate) },
+    {
+      label: weekend === today ? "下周末" : "周末",
+      value: weekend === today ? addDaysKey(7, referenceDate) : weekend
+    },
+    { label: "无日期", value: "" }
+  ];
+}
 
 Page({
   data: {
     taskId: "",
     isEditing: false,
+    ready: false,
     title: "",
     dueDate: "",
-    categories: CATEGORIES,
-    categoryIndex: 3,
+    dueDateText: "",
+    pickerDate: "",
+    dateOptions: [],
+    categories: [],
+    selectedCategory: INBOX_CATEGORY,
     saving: false
   },
 
   async onLoad(options) {
     const taskId = options.id ? decodeURIComponent(options.id) : "";
+    let task = null;
 
-    if (!taskId) {
-      this.setData({ dueDate: todayKey() });
-      return;
+    if (taskId) {
+      task = await findTask(taskId);
+      if (!task) {
+        wx.showToast({ title: "任务不存在", icon: "none" });
+        setTimeout(() => wx.navigateBack(), 600);
+        return;
+      }
+    } else {
+      await loadTasks();
     }
 
-    const task = await findTask(taskId);
-    if (!task) {
-      wx.showToast({ title: "任务不存在", icon: "none" });
-      setTimeout(() => wx.navigateBack(), 600);
-      return;
-    }
+    const dueDate = task ? task.dueDate : todayKey();
+    const categories = getCategories();
+    const selectedCategory = task && categories.includes(task.category)
+      ? task.category
+      : INBOX_CATEGORY;
 
-    const categoryIndex = Math.max(0, CATEGORIES.indexOf(task.category));
     this.setData({
       taskId,
-      isEditing: true,
-      title: task.title,
-      dueDate: task.dueDate || todayKey(),
-      categoryIndex
+      isEditing: Boolean(task),
+      title: task ? task.title : "",
+      dueDate,
+      dueDateText: formatEditorDate(dueDate),
+      pickerDate: dueDate || todayKey(),
+      dateOptions: buildDateOptions(),
+      categories,
+      selectedCategory,
+      ready: true
     });
-    wx.setNavigationBarTitle({ title: "编辑任务" });
+
+    if (task) {
+      wx.setNavigationBarTitle({ title: "编辑任务" });
+    }
+  },
+
+  onShow() {
+    if (!this.data.ready) {
+      return;
+    }
+    this.refreshCategories();
+  },
+
+  async refreshCategories() {
+    const categories = getCategories();
+    let selectedCategory = this.data.selectedCategory;
+
+    if (this.data.isEditing) {
+      const task = await findTask(this.data.taskId);
+      if (task) {
+        selectedCategory = task.category;
+      }
+    }
+
+    if (!categories.includes(selectedCategory)) {
+      selectedCategory = INBOX_CATEGORY;
+    }
+    this.setData({ categories, selectedCategory });
   },
 
   handleTitleInput(event) {
     this.setData({ title: event.detail.value });
   },
 
-  handleDateChange(event) {
-    this.setData({ dueDate: event.detail.value });
+  setDueDate(dueDate) {
+    this.setData({
+      dueDate,
+      dueDateText: formatEditorDate(dueDate),
+      pickerDate: dueDate || todayKey()
+    });
   },
 
-  handleCategoryChange(event) {
-    this.setData({ categoryIndex: Number(event.detail.value) });
+  handleQuickDate(event) {
+    this.setDueDate(event.currentTarget.dataset.value || "");
+  },
+
+  handleDateChange(event) {
+    this.setDueDate(event.detail.value);
+  },
+
+  handleCategorySelect(event) {
+    this.setData({ selectedCategory: event.currentTarget.dataset.name });
+  },
+
+  handleManageCategories() {
+    wx.navigateTo({ url: "/pages/categories/index" });
   },
 
   async handleSave() {
@@ -73,7 +152,7 @@ Page({
       const input = {
         title,
         dueDate: this.data.dueDate,
-        category: this.data.categories[this.data.categoryIndex]
+        category: this.data.selectedCategory
       };
 
       if (this.data.isEditing) {

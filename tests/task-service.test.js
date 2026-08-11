@@ -202,3 +202,20 @@ test("已同步任务在另一设备删除后会从本地缓存移除", async ()
   assert.deepEqual(tasks, []);
   assert.deepEqual(localTaskStore.loadTasks(storage), []);
 });
+
+test("分类改名会更新本地任务并同步到云端", async () => {
+  const storage = createMemoryStorage();
+  const fake = createFakeCloud();
+  const service = createTaskService({
+    storage,
+    cloud: fake.cloud,
+    config: cloudConfig()
+  });
+
+  service.createCategory("论文");
+  const task = await service.createTask({ title: "修改摘要", category: "论文" });
+  await service.renameCategory("论文", "毕业论文");
+
+  assert.equal(localTaskStore.findTask(task.id, storage).category, "毕业论文");
+  assert.equal(fake.documents.get(task.id).category, "毕业论文");
+});

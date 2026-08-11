@@ -302,14 +302,50 @@ function createTaskService(options = {}) {
     return true;
   }
 
+  function getCategories() {
+    return localStore.loadCategories(getStorage());
+  }
+
+  function createCategory(name) {
+    return localStore.createCategory(name, getStorage());
+  }
+
+  async function syncCategoryTaskChanges(result) {
+    result.changedTasks.forEach((task) => queueMutation(task.id, "upsert"));
+    if (result.changedTasks.length > 0) {
+      await syncMutation();
+    }
+    return result.categories;
+  }
+
+  async function renameCategory(currentName, nextName) {
+    const result = localStore.renameCategory(currentName, nextName, getStorage());
+    return syncCategoryTaskChanges(result);
+  }
+
+  async function removeCategory(name) {
+    const result = localStore.removeCategory(name, getStorage());
+    return syncCategoryTaskChanges(result);
+  }
+
+  function moveCategory(name, direction) {
+    return localStore.moveCategory(name, direction, getStorage());
+  }
+
   return {
     CATEGORIES: localStore.CATEGORIES,
+    INBOX_CATEGORY: localStore.INBOX_CATEGORY,
+    createCategory,
     createTask,
     findTask,
+    getCategories,
     getLastSyncError: () => lastSyncError,
     isCloudEnabled,
     loadTasks,
+    moveCategory,
+    removeCategory,
     removeTask,
+    renameCategory,
     synchronize,
     toggleTask,
     updateTask

@@ -2,11 +2,18 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
+  DEFAULT_CATEGORIES,
+  INBOX_CATEGORY,
   STORAGE_KEY,
+  createCategory,
   createTask,
   findTask,
+  loadCategories,
   loadTasks,
+  moveCategory,
+  removeCategory,
   removeTask,
+  renameCategory,
   toggleTask,
   updateTask
 } = require("../miniprogram/utils/task-store");
@@ -73,7 +80,7 @@ test("删除任务后不再返回该任务", () => {
   assert.deepEqual(loadTasks(storage), []);
 });
 
-test("忽略损坏数据，且拒绝空标题", () => {
+test("忽略损坏数据，保留自定义分类且拒绝空标题", () => {
   const storage = createMemoryStorage([
     null,
     { id: "broken", title: "" },
@@ -88,7 +95,37 @@ test("忽略损坏数据，且拒绝空标题", () => {
 
   const tasks = loadTasks(storage);
   assert.equal(tasks.length, 1);
-  assert.equal(tasks[0].category, "其他");
+  assert.equal(tasks[0].category, "未知分类");
   assert.throws(() => createTask({ title: "   " }, storage), /标题不能为空/);
 });
 
+test("分类可以创建、排序和重命名", () => {
+  const storage = createMemoryStorage();
+  assert.deepEqual(loadCategories(storage), DEFAULT_CATEGORIES);
+
+  createCategory("毕业论文", storage);
+  const task = createTask({ title: "修改摘要", category: "毕业论文" }, storage);
+  const renamed = renameCategory("毕业论文", "论文", storage);
+
+  assert.equal(renamed.categories.includes("论文"), true);
+  assert.equal(findTask(task.id, storage).category, "论文");
+  assert.equal(moveCategory("论文", "up", storage).includes("论文"), true);
+});
+
+test("删除分类后任务自动移入收集箱", () => {
+  const storage = createMemoryStorage();
+  createCategory("旅行", storage);
+  const task = createTask({ title: "订酒店", category: "旅行" }, storage);
+
+  const result = removeCategory("旅行", storage);
+
+  assert.equal(result.categories.includes("旅行"), false);
+  assert.equal(findTask(task.id, storage).category, INBOX_CATEGORY);
+  assert.throws(() => removeCategory(INBOX_CATEGORY, storage), /不能删除/);
+});
+
+test("任务支持明确选择无日期", () => {
+  const storage = createMemoryStorage();
+  const task = createTask({ title: "以后再做", dueDate: "" }, storage);
+  assert.equal(task.dueDate, "");
+});

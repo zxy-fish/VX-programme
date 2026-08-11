@@ -1,48 +1,71 @@
 <view class="page edit-page">
   <view class="intro">
     <text class="title">{{isEditing ? '编辑任务' : '记下一件事'}}</text>
-    <text class="subtitle">明确、具体的小任务更容易完成。</text>
+    <text class="subtitle">把任务说清楚，再安排到合适的时间与分类。</text>
   </view>
 
-  <view class="card form-card">
-    <view class="field title-field">
-      <text class="label">任务标题</text>
+  <view class="card title-card">
+    <view class="title-field">
+      <text class="section-label">任务标题</text>
       <textarea
         class="title-input"
         value="{{title}}"
         maxlength="100"
         auto-height
         focus="{{!isEditing}}"
-        placeholder="例如：完成小程序首页"
+        placeholder="例如：完成小程序分类管理页"
         placeholder-class="placeholder"
         bindinput="handleTitleInput"
       ></textarea>
       <text class="counter">{{title.length}} / 100</text>
     </view>
+  </view>
 
-    <view class="divider"></view>
+  <view class="section-heading">
+    <text class="section-label">截止日期</text>
+    <text class="section-value">{{dueDateText}}</text>
+  </view>
 
-    <picker mode="date" value="{{dueDate}}" bindchange="handleDateChange">
-      <view class="field row-field">
-        <text class="label">截止日期</text>
-        <view class="field-value">
-          <text>{{dueDate}}</text>
-          <text class="chevron">›</text>
+  <view class="card choice-card">
+    <view class="date-options">
+      <button
+        wx:for="{{dateOptions}}"
+        wx:key="label"
+        class="choice-chip {{dueDate === item.value ? 'selected' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="handleQuickDate"
+      >{{item.label}}</button>
+    </view>
+
+    <picker mode="date" value="{{pickerDate}}" bindchange="handleDateChange">
+      <view class="picker-row">
+        <view>
+          <text class="picker-title">选择其他日期</text>
+          <text class="picker-copy">打开日历选择具体的一天</text>
         </view>
+        <text class="picker-action">选择</text>
       </view>
     </picker>
+  </view>
 
-    <view class="divider"></view>
+  <view class="section-heading category-heading">
+    <text class="section-label">任务分类</text>
+    <button class="manage-button" bindtap="handleManageCategories">管理分类</button>
+  </view>
 
-    <picker range="{{categories}}" value="{{categoryIndex}}" bindchange="handleCategoryChange">
-      <view class="field row-field">
-        <text class="label">分类</text>
-        <view class="field-value">
-          <text>{{categories[categoryIndex]}}</text>
-          <text class="chevron">›</text>
-        </view>
-      </view>
-    </picker>
+  <view class="card choice-card category-card">
+    <view class="category-options">
+      <button
+        wx:for="{{categories}}"
+        wx:key="*this"
+        class="category-chip {{selectedCategory === item ? 'selected' : ''}}"
+        data-name="{{item}}"
+        bindtap="handleCategorySelect"
+      >
+        <text class="category-dot"></text>
+        <text>{{item}}</text>
+      </button>
+    </view>
   </view>
 
   <button class="primary-button save-button" loading="{{saving}}" bindtap="handleSave">
@@ -51,4 +74,3 @@
 
   <button wx:if="{{isEditing}}" class="danger-button" bindtap="handleDelete">删除任务</button>
 </view>
-

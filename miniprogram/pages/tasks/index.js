@@ -1,5 +1,7 @@
 const { formatDisplayDate } = require("../../utils/date");
-const { loadTasks, toggleTask } = require("../../utils/task-service");
+const { getCategories, loadTasks, toggleTask } = require("../../utils/task-service");
+
+const ALL_CATEGORIES = "全部分类";
 
 const FILTERS = [
   { value: "all", label: "全部" },
@@ -11,6 +13,8 @@ Page({
   data: {
     filters: FILTERS,
     activeFilter: "all",
+    categories: [ALL_CATEGORIES],
+    activeCategory: ALL_CATEGORIES,
     tasks: [],
     visibleTasks: [],
     isEmpty: true,
@@ -29,21 +33,29 @@ Page({
         ...task,
         displayDate: formatDisplayDate(task.dueDate)
       }));
+      const categories = [ALL_CATEGORIES, ...getCategories()];
+      const activeCategory = categories.includes(this.data.activeCategory)
+        ? this.data.activeCategory
+        : ALL_CATEGORIES;
 
-      this.setData({ tasks }, () => this.applyFilter());
+      this.setData({ tasks, categories, activeCategory }, () => this.applyFilter());
     } finally {
       this.setData({ syncing: false });
     }
   },
 
   applyFilter() {
-    const { activeFilter, tasks } = this.data;
+    const { activeCategory, activeFilter, tasks } = this.data;
     let visibleTasks = tasks;
 
     if (activeFilter === "pending") {
       visibleTasks = tasks.filter((task) => !task.completed);
     } else if (activeFilter === "completed") {
       visibleTasks = tasks.filter((task) => task.completed);
+    }
+
+    if (activeCategory !== ALL_CATEGORIES) {
+      visibleTasks = visibleTasks.filter((task) => task.category === activeCategory);
     }
 
     this.setData({
@@ -54,6 +66,14 @@ Page({
 
   handleFilter(event) {
     this.setData({ activeFilter: event.currentTarget.dataset.value }, () => this.applyFilter());
+  },
+
+  handleCategoryFilter(event) {
+    this.setData({ activeCategory: event.currentTarget.dataset.name }, () => this.applyFilter());
+  },
+
+  handleManageCategories() {
+    wx.navigateTo({ url: "/pages/categories/index" });
   },
 
   handleAdd() {
