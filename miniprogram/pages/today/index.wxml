@@ -3,7 +3,8 @@
     <view>
       <text class="eyebrow">{{dateHeading}}</text>
       <text class="title">今天要做什么？</text>
-      <text class="summary" wx:if="{{totalCount > 0}}">{{pendingTasks.length}} 项待完成</text>
+      <text class="summary" wx:if="{{syncing}}">正在同步...</text>
+      <text class="summary" wx:elif="{{totalCount > 0}}">{{pendingTasks.length}} 项待完成</text>
     </view>
     <button class="add-button" bindtap="handleAdd" aria-label="新建任务">＋</button>
   </view>
@@ -65,4 +66,3 @@
     </view>
   </block>
 </view>
-

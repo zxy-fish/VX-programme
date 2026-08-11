@@ -88,7 +88,7 @@ git pull --rebase
 
 当前 `v0.1` 使用 `wx.setStorageSync`：数据只保存在当前微信设备的小程序本地空间，卸载、清理数据或更换设备后不能保证保留。
 
-`v0.2` 推荐迁移到微信云开发 CloudBase：
+`v0.2` 已实现微信云开发 CloudBase 适配：
 
 ```text
 小程序页面
@@ -107,21 +107,15 @@ task-store 接口
 
 ### 初始化云环境
 
-取得环境 ID 后，在 `miniprogram/app.js` 的 `onLaunch` 中初始化：
+项目已经在 `miniprogram/app.js` 的 `onLaunch` 中初始化云开发。把环境 ID 写入 `miniprogram/config/cloud.js` 后，云同步会自动启用：
 
 ```javascript
-App({
-  onLaunch() {
-    if (!wx.cloud) {
-      console.error("当前基础库不支持云开发");
-      return;
-    }
+const envId = "你的云环境ID";
 
-    wx.cloud.init({
-      env: "你的云环境ID",
-      traceUser: true
-    });
-  }
+module.exports = Object.freeze({
+  enabled: Boolean(envId),
+  envId,
+  collectionName: "tasks"
 });
 ```
 
@@ -131,21 +125,21 @@ App({
 
 ```javascript
 {
-  _id: "云数据库自动生成",
+  _id: "task_1786440000000_abc123",
   _openid: "创建用户的微信身份",
   title: "完成小程序首页",
   category: "学习",
   dueDate: "2026-08-12",
   completed: false,
-  createdAt: "服务端时间",
-  updatedAt: "服务端时间",
+  createdAt: 1786440000000,
+  updatedAt: 1786440000000,
   completedAt: null
 }
 ```
 
 ### 数据权限
 
-第一版云同步应只允许用户读取和修改自己的任务。不要为了方便调试把生产集合设置成“所有用户可读写”。
+第一版云同步应把 `tasks` 集合设置为 **仅创建者可读写**。不要为了方便调试把生产集合设置成“所有用户可读写”。
 
 至少使用两个不同微信账号验证：
 
@@ -155,15 +149,15 @@ App({
 
 ### 本地数据迁移
 
-首次启用云同步时：
+首次启用云同步时，`miniprogram/utils/task-service.js` 会自动：
 
 1. 读取本地 `suishou-list.tasks.v1`。
-2. 逐条写入云数据库，并保留原任务 ID 作为 `localId`。
-3. 全部成功后写入一次性迁移标记。
-4. 以后以云数据库为主，本地存储只做缓存。
-5. 通过 `updatedAt` 处理冲突；第一版可采用“更新时间较新的记录优先”。
+2. 使用原任务 ID 作为云文档 `_id`，逐条幂等写入云数据库。
+3. 记录已同步任务 ID，用于识别其他设备执行的删除。
+4. 以后以云数据库为主，本地存储作为缓存和离线队列。
+5. 通过 `updatedAt` 处理冲突，更新时间较新的记录优先。
 
-如果迁移中途失败，不要删除本地任务，下次进入时继续迁移并通过 `localId` 防止重复。
+如果迁移中途失败，程序不会删除本地任务；下次进入时会继续迁移，并通过固定的云文档 `_id` 防止重复。
 
 ## 推荐实施顺序
 
@@ -171,6 +165,5 @@ App({
 2. 上传到 Private GitHub 仓库。
 3. 注册正式 AppID 并开通云开发环境。
 4. 新建独立的 `cloud-sync` 开发分支。
-5. 实现异步云数据层和本地迁移。
+5. 实现异步云数据层和本地迁移（已完成）。
 6. 用两个微信账号验证权限后再合并到 `main`。
-

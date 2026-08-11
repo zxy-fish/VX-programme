@@ -1,6 +1,6 @@
 # 随手清单
 
-一个从零开始构建的原生微信小程序。`v0.1` 使用微信本地存储，不需要服务器，适合作为第一个完整软件项目。
+一个从零开始构建的原生微信小程序。`v0.2` 已加入可选的微信 CloudBase 云同步，同时保留本地缓存和离线降级。
 
 ## 当前功能
 
@@ -10,6 +10,8 @@
 - 查看今天的任务
 - 查看并筛选全部任务
 - 使用 `wx.setStorageSync` 在本机持久保存数据
+- 使用 CloudBase 在同一微信账号的不同设备间同步任务
+- 首次启用时迁移本地任务，离线操作在网络恢复后重试
 
 ## 项目结构
 
@@ -17,8 +19,10 @@
 suishou-list/
 ├── miniprogram/                小程序源码
 │   ├── pages/                  页面
+│   ├── config/cloud.js         云开发开关和环境配置
 │   ├── utils/date.js           日期工具
-│   └── utils/task-store.js     本地任务数据层
+│   ├── utils/task-store.js     本地任务数据层
+│   └── utils/task-service.js   云同步、迁移和离线队列
 ├── tests/                      Node 数据层测试
 ├── docs/                       产品和同步文档
 ├── project.config.json         微信开发者工具配置
@@ -32,6 +36,17 @@ suishou-list/
 3. 项目目录选择本仓库根目录 `suishou-list`，不要只选择 `miniprogram`。
 4. 初次预览可保留 `project.config.json` 中的 `touristappid`；需要真机、云开发或上传体验版时，改成你自己的小程序 AppID。
 5. 点击“编译”，然后用“预览”在手机微信中测试。
+
+## 启用跨设备云同步
+
+1. 在 `project.config.json` 中填入正式小程序 AppID。
+2. 在微信开发者工具中开通云开发，并选定一个默认环境。
+3. 在云数据库中新建 `tasks` 集合。
+4. 将集合权限设置为 **仅创建者可读写**。
+5. 把环境 ID 填入 `miniprogram/config/cloud.js` 的 `envId`；填写后云同步会自动启用。
+6. 重新编译；已有本地任务会自动迁移到云端。
+
+环境 ID 不是 AppSecret。不要把 AppSecret、API Key 或数据库管理密钥写入本项目。
 
 ## 本地检查
 
@@ -51,9 +66,8 @@ npm run check
 
 ## 版本路线
 
-- `v0.1`：本地任务清单
-- `v0.2`：CloudBase 云数据库和数据迁移
+- `v0.1`：本地任务清单（已完成）
+- `v0.2`：CloudBase 云数据库和数据迁移（代码已完成，需配置云环境）
 - `v0.3`：共享清单
 - `v0.4`：订阅消息提醒
 - `v0.5`：自然语言创建任务
-

@@ -5,7 +5,7 @@ const {
   findTask,
   removeTask,
   updateTask
-} = require("../../utils/task-store");
+} = require("../../utils/task-service");
 
 Page({
   data: {
@@ -18,7 +18,7 @@ Page({
     saving: false
   },
 
-  onLoad(options) {
+  async onLoad(options) {
     const taskId = options.id ? decodeURIComponent(options.id) : "";
 
     if (!taskId) {
@@ -26,7 +26,7 @@ Page({
       return;
     }
 
-    const task = findTask(taskId);
+    const task = await findTask(taskId);
     if (!task) {
       wx.showToast({ title: "任务不存在", icon: "none" });
       setTimeout(() => wx.navigateBack(), 600);
@@ -56,7 +56,7 @@ Page({
     this.setData({ categoryIndex: Number(event.detail.value) });
   },
 
-  handleSave() {
+  async handleSave() {
     const title = this.data.title.trim();
     if (!title) {
       wx.showToast({ title: "请输入任务标题", icon: "none" });
@@ -77,9 +77,9 @@ Page({
       };
 
       if (this.data.isEditing) {
-        updateTask(this.data.taskId, input);
+        await updateTask(this.data.taskId, input);
       } else {
-        createTask(input);
+        await createTask(input);
       }
 
       wx.showToast({ title: "已保存", icon: "success" });
@@ -96,16 +96,19 @@ Page({
       content: "删除后无法恢复。",
       confirmText: "删除",
       confirmColor: "#bd3b3b",
-      success: (result) => {
+      success: async (result) => {
         if (!result.confirm) {
           return;
         }
 
-        removeTask(this.data.taskId);
-        wx.showToast({ title: "已删除", icon: "success" });
-        setTimeout(() => wx.navigateBack(), 350);
+        try {
+          await removeTask(this.data.taskId);
+          wx.showToast({ title: "已删除", icon: "success" });
+          setTimeout(() => wx.navigateBack(), 350);
+        } catch (error) {
+          wx.showToast({ title: error.message || "删除失败", icon: "none" });
+        }
       }
     });
   }
 });
-

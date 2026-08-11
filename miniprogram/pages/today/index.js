@@ -1,5 +1,5 @@
 const { formatTodayHeading, todayKey } = require("../../utils/date");
-const { loadTasks, toggleTask } = require("../../utils/task-store");
+const { loadTasks, toggleTask } = require("../../utils/task-service");
 
 Page({
   data: {
@@ -7,7 +7,8 @@ Page({
     pendingTasks: [],
     completedTasks: [],
     totalCount: 0,
-    isEmpty: true
+    isEmpty: true,
+    syncing: false
   },
 
   onLoad() {
@@ -18,18 +19,24 @@ Page({
     this.refreshTasks();
   },
 
-  refreshTasks() {
-    const today = todayKey();
-    const todayTasks = loadTasks().filter((task) => task.dueDate === today);
-    const pendingTasks = todayTasks.filter((task) => !task.completed);
-    const completedTasks = todayTasks.filter((task) => task.completed);
+  async refreshTasks() {
+    this.setData({ syncing: true });
 
-    this.setData({
-      pendingTasks,
-      completedTasks,
-      totalCount: todayTasks.length,
-      isEmpty: todayTasks.length === 0
-    });
+    try {
+      const today = todayKey();
+      const todayTasks = (await loadTasks()).filter((task) => task.dueDate === today);
+      const pendingTasks = todayTasks.filter((task) => !task.completed);
+      const completedTasks = todayTasks.filter((task) => task.completed);
+
+      this.setData({
+        pendingTasks,
+        completedTasks,
+        totalCount: todayTasks.length,
+        isEmpty: todayTasks.length === 0
+      });
+    } finally {
+      this.setData({ syncing: false });
+    }
   },
 
   handleAdd() {
@@ -41,15 +48,14 @@ Page({
     wx.navigateTo({ url: `/pages/task-edit/index?id=${encodeURIComponent(id)}` });
   },
 
-  handleToggle(event) {
+  async handleToggle(event) {
     const { id } = event.currentTarget.dataset;
 
     try {
-      toggleTask(id);
-      this.refreshTasks();
+      await toggleTask(id);
+      await this.refreshTasks();
     } catch (error) {
       wx.showToast({ title: error.message || "操作失败", icon: "none" });
     }
   }
 });
-

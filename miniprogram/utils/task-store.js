@@ -30,13 +30,16 @@ function normalizeTask(task) {
     ? task.dueDate
     : "";
 
+  const createdAt = Number(task.createdAt) || Date.now();
+
   return {
     id: String(task.id),
     title: title.slice(0, 100),
     category: CATEGORIES.includes(task.category) ? task.category : "其他",
     dueDate,
     completed: Boolean(task.completed),
-    createdAt: Number(task.createdAt) || Date.now(),
+    createdAt,
+    updatedAt: Number(task.updatedAt) || createdAt,
     completedAt: task.completed ? Number(task.completedAt) || Date.now() : null
   };
 }
@@ -88,6 +91,7 @@ function createTask(input, storage = defaultStorage()) {
     dueDate: input.dueDate || todayKey(),
     completed: false,
     createdAt: now,
+    updatedAt: now,
     completedAt: null
   });
 
@@ -107,7 +111,12 @@ function updateTask(id, changes, storage = defaultStorage()) {
     throw new Error("没有找到要更新的任务");
   }
 
-  const updated = normalizeTask({ ...tasks[index], ...changes, id });
+  const updated = normalizeTask({
+    ...tasks[index],
+    ...changes,
+    id,
+    updatedAt: Date.now()
+  });
   if (!updated) {
     throw new Error("任务标题不能为空");
   }
@@ -159,4 +168,3 @@ module.exports = {
   toggleTask,
   updateTask
 };
-

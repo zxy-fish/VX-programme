@@ -1,5 +1,5 @@
 const { formatDisplayDate } = require("../../utils/date");
-const { loadTasks, toggleTask } = require("../../utils/task-store");
+const { loadTasks, toggleTask } = require("../../utils/task-service");
 
 const FILTERS = [
   { value: "all", label: "全部" },
@@ -13,20 +13,27 @@ Page({
     activeFilter: "all",
     tasks: [],
     visibleTasks: [],
-    isEmpty: true
+    isEmpty: true,
+    syncing: false
   },
 
   onShow() {
     this.refreshTasks();
   },
 
-  refreshTasks() {
-    const tasks = loadTasks().map((task) => ({
-      ...task,
-      displayDate: formatDisplayDate(task.dueDate)
-    }));
+  async refreshTasks() {
+    this.setData({ syncing: true });
 
-    this.setData({ tasks }, () => this.applyFilter());
+    try {
+      const tasks = (await loadTasks()).map((task) => ({
+        ...task,
+        displayDate: formatDisplayDate(task.dueDate)
+      }));
+
+      this.setData({ tasks }, () => this.applyFilter());
+    } finally {
+      this.setData({ syncing: false });
+    }
   },
 
   applyFilter() {
@@ -58,15 +65,14 @@ Page({
     wx.navigateTo({ url: `/pages/task-edit/index?id=${encodeURIComponent(id)}` });
   },
 
-  handleToggle(event) {
+  async handleToggle(event) {
     const { id } = event.currentTarget.dataset;
 
     try {
-      toggleTask(id);
-      this.refreshTasks();
+      await toggleTask(id);
+      await this.refreshTasks();
     } catch (error) {
       wx.showToast({ title: error.message || "操作失败", icon: "none" });
     }
   }
 });
-

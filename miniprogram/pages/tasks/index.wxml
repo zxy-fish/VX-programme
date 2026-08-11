@@ -2,7 +2,8 @@
   <view class="header">
     <view>
       <text class="title">全部任务</text>
-      <text class="subtitle">共 {{tasks.length}} 项</text>
+      <text class="subtitle" wx:if="{{syncing}}">正在同步...</text>
+      <text class="subtitle" wx:else>共 {{tasks.length}} 项</text>
     </view>
     <button class="add-button" bindtap="handleAdd">＋</button>
   </view>
@@ -51,4 +52,3 @@
     </view>
   </view>
 </view>
-
